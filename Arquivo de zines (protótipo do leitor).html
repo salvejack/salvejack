@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Arquivo de zines (protótipo do leitor)</title>
+<meta name="claude:search" content="Protótipo de um arquivo de zines: grade de capas e um leitor em tela cheia com efeito de virar páginas, com duas páginas abertas no computador e uma página por vez no celular. Fundo preto, barra lateral dourada à direita, logo no topo. Parecido com um flipbook ou leitor de revista digital.">
+<style>
+:root{--bg:#000;--ink:#fff;--bar:#c49e6c;--muted:#9a9a9a;--bw:clamp(48px,5.2vw,100px);color-scheme:dark;box-sizing:border-box}
+*,*::before,*::after{box-sizing:inherit}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Helvetica Neue",Arial,sans-serif}
+body{padding-right:var(--bw)}
+.logo{position:fixed;top:env(safe-area-inset-top,0px);left:calc((100vw - var(--bw))/2);transform:translateX(-50%);z-index:20;margin:0;font-size:clamp(44px,6vw,96px);font-weight:300;line-height:1.1;letter-spacing:-.01em;mix-blend-mode:difference;pointer-events:none}
+.bar{position:fixed;top:0;right:0;bottom:0;width:var(--bw);background:var(--bar);z-index:25;padding-top:env(safe-area-inset-top,0px);display:flex;justify-content:center;align-items:flex-start}
+.bar button{margin-top:22px;width:44px;height:44px;border:0;background:none;display:grid;place-content:center;gap:6px;cursor:pointer}
+.bar i{display:block;width:34px;height:5px;background:#000}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(24px,3vw,48px);max-width:1500px;margin:0 auto;padding:clamp(110px,13vw,170px) clamp(24px,8vw,150px) 120px}
+.cover{background:none;border:0;padding:0;color:inherit;text-align:left;cursor:pointer;font:inherit}
+.cover img{display:block;width:100%;aspect-ratio:3/4;object-fit:cover;background:var(--muted)}
+.cover span{display:block;margin-top:10px;font-size:15px;color:var(--muted)}
+.cover:hover img{outline:1px solid var(--bar);outline-offset:4px}
+button:focus-visible,input:focus-visible{outline:2px solid var(--bar);outline-offset:3px}
+@media (max-width:700px){.grid{grid-template-columns:1fr;justify-items:center;gap:72px;padding-left:0;padding-right:0}.cover{width:min(64vw,420px)}}
+.reader{position:fixed;inset:0;z-index:40;background:#000;display:none}
+.reader.on{display:block}
+.close{mix-blend-mode:difference;position:absolute;top:env(safe-area-inset-top,0px);left:0;z-index:3;width:56px;height:56px;border:0;background:none;color:var(--ink);font-size:30px;cursor:pointer}
+.stage{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
+.stage.phone{left:50%;right:auto;width:min(390px,100%);transform:translateX(-50%);outline:1px dashed #444}
+#book{width:100%;height:100%}
+.loader{position:absolute;inset:0;display:none;place-items:center;z-index:2;background:#000}
+.loader.on{display:grid}
+.loader p{margin:8px 0 0;color:var(--muted);font-size:13px;text-align:center}
+.hop{animation:hop .6s ease-in-out infinite alternate}
+@keyframes hop{to{transform:translateY(-18px)}}
+.panel{position:absolute;left:0;right:0;bottom:env(safe-area-inset-bottom,0px);padding:10px 16px;display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;justify-content:center;font-size:13px;color:var(--muted);z-index:3}
+.panel button{background:#1c1c1c;color:var(--ink);border:1px solid #333;padding:7px 12px;font:inherit;cursor:pointer}
+.panel label{display:flex;gap:6px;align-items:center}
+.panel input[type=range]{width:90px}
+.count{color:var(--ink);min-width:70px;text-align:center}
+@media (prefers-reduced-motion:reduce){.hop{animation:none}}
+</style>
+</head>
+<body>
+<h1 class="logo">LOGO</h1>
+<nav class="bar" aria-label="Menu"><button aria-label="Abrir menu"><i></i><i></i><i></i></button></nav>
+<main class="grid" id="grid"></main>
+
+<section class="reader" id="reader" aria-label="Leitor de zine" aria-hidden="true">
+  <button class="close" id="close" aria-label="Fechar leitor">×</button>
+  <div class="loader" id="loader">
+    <div>
+      <svg class="hop" width="90" height="110" viewBox="0 0 90 110" aria-hidden="true" style="display:block;margin:auto">
+        <ellipse cx="34" cy="22" rx="8" ry="22" fill="#fff"/><ellipse cx="56" cy="22" rx="8" ry="22" fill="#fff"/>
+        <circle cx="45" cy="56" r="18" fill="#fff"/><ellipse cx="45" cy="88" rx="26" ry="20" fill="#fff"/>
+        <circle cx="39" cy="52" r="2.5" fill="#000"/><circle cx="51" cy="52" r="2.5" fill="#000"/>
+      </svg>
+      <p>carregando (o coelho de verdade entra aqui)</p>
+    </div>
+  </div>
+  <div class="stage" id="stage"></div>
+</section>
+
+<script src="https://cdn.jsdelivr.net/npm/page-flip@2.0.7/dist/js/page-flip.browser.js"></script>
+<script>
+(function(){
+  var TOTAL=26;
+  var Z=[{t:"Edição 03 (exemplo)",h:30},{t:"Edição 02 (exemplo)",h:200},{t:"Edição 01 (exemplo)",h:340}];
+  var $=function(id){return document.getElementById(id)};
+  var pf=null,zi=0;
+
+  function pageSVG(z,i){
+    var h=Z[z].h,cover=i===0,back=i===TOTAL-1;
+    var bg=cover?"hsl("+h+",35%,22%)":"hsl("+h+",14%,"+(i%2?90:86)+"%)";
+    var ink=cover?"#f3ece2":"hsl("+h+",30%,20%)";
+    var label=cover?Z[z].t:back?"contracapa":"página "+(i+1);
+    var s='<svg xmlns="http://www.w3.org/2000/svg" width="800" height="1066" viewBox="0 0 800 1066">'+
+      '<rect width="800" height="1066" fill="'+bg+'"/>'+
+      '<rect x="40" y="40" width="720" height="986" fill="none" stroke="'+ink+'" stroke-opacity=".35"/>'+
+      '<text x="400" y="560" font-family="Helvetica,Arial,sans-serif" font-size="'+(cover?120:260)+'" font-weight="300" text-anchor="middle" fill="'+ink+'">'+(cover?"zine":(i+1))+'</text>'+
+      '<text x="400" y="640" font-family="Helvetica,Arial,sans-serif" font-size="34" text-anchor="middle" fill="'+ink+'">'+label+'</text></svg>';
+    return "data:image/svg+xml;charset=utf-8,"+encodeURIComponent(s);
+  }
+  function pages(z){var a=[];for(var i=0;i<TOTAL;i++)a.push(pageSVG(z,i));return a}
+
+  Z.forEach(function(z,i){
+    var b=document.createElement("button");b.className="cover";b.setAttribute("aria-label","Abrir "+z.t);
+    b.innerHTML='<img alt="Capa da '+z.t+'" src="'+pageSVG(i,0)+'"><span>'+z.t+'</span>';
+    b.onclick=function(){location.hash="zine"+(i+1)};
+    $("grid").appendChild(b);
+  });
+
+  function count(){}
+  function build(start){
+    if(pf){try{pf.destroy()}catch(e){}pf=null}
+    $("stage").innerHTML='<div id="book"></div>';
+    var reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+    pf=new St.PageFlip($("book"),{width:400,height:533,size:"stretch",minWidth:260,maxWidth:2400,minHeight:347,maxHeight:3200,
+      showCover:true,maxShadowOpacity:0.6,flippingTime:reduce?10:900,
+      usePortrait:true,startPage:start||0,drawShadow:true});
+    pf.loadFromImages(pages(zi));
+    pf.on("flip",count);
+    count();
+  }
+  function open(i){
+    zi=i;$("reader").classList.add("on");$("reader").setAttribute("aria-hidden","false");
+    $("stage").innerHTML="";$("loader").classList.add("on");
+    setTimeout(function(){$("loader").classList.remove("on");build(0)},900);
+  }
+  function shut(){
+    $("reader").classList.remove("on");$("reader").setAttribute("aria-hidden","true");
+    if(pf){try{pf.destroy()}catch(e){}pf=null}
+    $("stage").innerHTML="";
+  }
+  function route(){
+    var m=/^#zine(\d+)$/.exec(location.hash);
+    if(m&&Z[m[1]-1])open(m[1]-1);else shut();
+  }
+  window.addEventListener("hashchange",route);
+  $("close").onclick=function(){history.replaceState(null,"",location.pathname+location.search);shut()};
+  document.addEventListener("keydown",function(e){
+    if(!pf)return;
+    if(e.key==="ArrowRight")pf.flipNext();
+    if(e.key==="ArrowLeft")pf.flipPrev();
+    if(e.key==="Escape")$("close").click();
+  });
+  route();
+})();
+</script>
+</body>
+</html>
