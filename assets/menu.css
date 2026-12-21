@@ -1,0 +1,53 @@
+@font-face{font-family:"Source Serif 4";src:url("fonts/source-serif-4-latin-wght-normal.woff2") format("woff2");font-weight:200 900;font-style:normal;font-display:swap}
+:root{--tan:#c69c6d;--tan-line:#b79069;--bar-h:clamp(72px,12.9vh,150px);--bar-total:calc(var(--bar-h) + env(safe-area-inset-top,0px))}
+@media (max-width:700px){:root{--bar-h:clamp(60px,18vw,110px)}}
+html.sjm-lock{overflow:hidden}
+/* menu: uma barra no topo que se expande em tela cheia */
+.sjm{position:fixed;top:0;left:0;right:0;height:100vh;height:100dvh;z-index:100;background:var(--tan);color:#000;font-family:"Source Serif 4",Georgia,serif;font-weight:400;text-transform:uppercase;overflow-y:auto;overscroll-behavior:contain;clip-path:inset(0 0 calc(100% - var(--bar-total)) 0);transition:clip-path .4s cubic-bezier(.2,.7,.2,1) .14s}
+.sjm.open{clip-path:inset(0);transition-delay:0s}
+.sjm button{background:none;border:0;color:inherit;font:inherit;letter-spacing:inherit;text-transform:inherit;cursor:pointer}
+.sjm button:focus-visible,.sjm a:focus-visible{outline:2px solid #000;outline-offset:3px}
+.sjm-top{position:sticky;top:0;z-index:2;height:var(--bar-total);padding-top:env(safe-area-inset-top,0px);background:var(--tan);display:flex;align-items:center;justify-content:center;cursor:pointer}
+.sjm-logo{height:62%;padding:0;display:block}
+.sjm-logo img{display:block;height:100%;width:auto}
+.sjm-lang{position:absolute;right:8.7vw;top:calc(env(safe-area-inset-top,0px) + var(--bar-h)*.22);display:flex;font-size:clamp(13px,.9vw,18px);letter-spacing:.08em;line-height:1.2;cursor:default}
+.sjm-lang button{padding:.5em .45em}
+.sjm-lang [aria-pressed="true"]{text-decoration:underline;text-underline-offset:.4em}
+.sjm-body{visibility:hidden;transition:visibility 0s linear .55s;padding-bottom:env(safe-area-inset-bottom,0px)}
+.sjm.open .sjm-body{visibility:visible;transition-delay:0s}
+.sjm-list{list-style:none;margin:0;padding:0}
+.sjm-item{display:block;text-align:center;text-decoration:none;color:inherit;font-size:clamp(28px,7vh,84px);line-height:1.08;letter-spacing:.08em;opacity:0;transform:translateY(10px);transition:opacity .32s ease,transform .32s ease}
+.sjm.open .sjm-item{opacity:1;transform:none;transition-delay:calc(.2s + var(--i)*.04s)}
+a.sjm-item:hover{opacity:.6}
+.sjm-item.off{cursor:default}
+.sjm .m{display:none}
+.sjm-end{text-align:center;padding:1.2vh 0 1.5vh}
+.sjm-close{padding:8px 14px}
+.sjm-close img{display:block;height:5.2vh;width:auto;margin:0 auto}
+@media (max-width:700px){
+ .sjm-lang{right:5vw;font-size:clamp(12px,3.1vw,20px);top:calc(env(safe-area-inset-top,0px) + var(--bar-h)*.4)}
+ .sjm-item{display:flex;align-items:center;justify-content:center;height:15.74vw;font-size:10.4vw;letter-spacing:.06em;border-top:1px solid var(--tan-line)}
+ .sjm .d{display:none}.sjm .m{display:inline}
+ .sjm-end{border-top:1px solid var(--tan-line);padding:2vw 0 3vw}
+ .sjm-close img{height:7vw}
+}
+@media (prefers-reduced-motion:reduce){.sjm,.sjm-item,.sjm-body{transition-duration:.01s!important;transition-delay:0s!important}}
+/* loader: aparece só na primeira visita da sessão */
+html.ld-on{overflow:hidden;background:#000}
+html.ld-on body>*:not(.loader){visibility:hidden}
+.loader{position:fixed;inset:0;z-index:300;display:none;place-items:center;background:#000;transition:opacity .35s ease}
+html.ld-on .loader{display:grid}
+.loader.out{opacity:0}
+.ld{position:relative;width:64px;aspect-ratio:468/486}
+.ld img{position:absolute;inset:0;width:100%;height:100%;display:block}
+.ld .rc{position:absolute;inset:0;clip-path:circle(42.8% at 52.1% 49.2%)}
+.ld .rc img{transform-origin:52.1% 49.2%}
+.ld .s{opacity:.4}
+.ld .a,.ld .c{opacity:0;animation:sjout 1.6s linear infinite}
+.ld .c{animation-delay:-.8s}
+.ld .t{clip-path:inset(0 0 38% 0);animation:sjbob .72s steps(1,end) infinite}
+.ld .g{clip-path:inset(60% 0 0 0);transform-origin:52% 60%;animation:sjleg .72s steps(1,end) infinite}
+@keyframes sjout{0%{transform:scale(.5);opacity:0}25%{opacity:.9}100%{transform:scale(1.4);opacity:0}}
+@keyframes sjbob{0%,50%{transform:none}25%,75%{transform:translateY(-1.6%)}}
+@keyframes sjleg{0%{transform:rotate(-4deg)}25%{transform:rotate(0)}50%{transform:rotate(4deg)}75%{transform:rotate(0)}}
+@media (prefers-reduced-motion:reduce){.ld *{animation:none!important}.ld .a,.ld .c{display:none}}

@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Blog · Salve Jack</title>
+<meta name="description" content="The Salve Jack Post: a coluna semanal de Salve Jack, em formato de jornal.">
+<link rel="stylesheet" href="../assets/menu.css">
+<script>(function(){var r=document.documentElement;try{if(!sessionStorage.getItem("sj-ld")){r.classList.add("ld-on");setTimeout(function(){r.classList.remove("ld-on")},8000)}}catch(e){}})()</script>
+<style>
+@font-face{font-family:"Special Elite";src:url("../assets/fonts/special-elite-latin-400-normal.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap}
+:root{--ink:#e6e6e6;--muted:#b0b0b0;--tag:#d8d8d8}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:#000;color:var(--ink);font-family:"Special Elite","Courier New",monospace;font-synthesis:none}
+.mast{position:fixed;top:var(--bar-total);left:0;right:0;z-index:10;pointer-events:none;height:clamp(140px,22vw,250px);background:linear-gradient(#000 0%,#000 50%,rgba(0,0,0,0) 100%)}
+.mast img{display:block;width:100%;max-width:1100px;margin:0 auto}
+main{overflow-x:clip;max-width:860px;margin:0 auto;padding:calc(var(--bar-total) + clamp(120px,19vw,230px)) 20px 60px}
+.post{text-align:center;margin-bottom:90px}
+.date{margin:0 0 8px;font-size:clamp(12px,1.7vw,16px);letter-spacing:.14em;color:var(--muted);text-transform:uppercase}
+.tag{display:inline-block;background:var(--tag);color:#000;padding:3px 10px;font-size:clamp(11px,1.6vw,15px);letter-spacing:.04em;text-transform:uppercase}
+.title{font-weight:400;text-transform:uppercase;font-size:clamp(30px,7.2vw,60px);line-height:1.08;margin:20px auto 28px;max-width:16em;transform:rotate(-1.8deg);text-wrap:balance}
+.hero{display:block;width:100%;height:auto;aspect-ratio:2000/750}
+.body{margin-top:24px;text-align:left;font-size:clamp(15px,2.3vw,24px);line-height:1.45;letter-spacing:.01em;text-transform:uppercase;hyphens:auto}
+.body p{margin:0 0 1em}
+.toggle{margin-top:14px;background:none;border:1px solid #555;color:var(--ink);font:inherit;font-size:clamp(13px,1.8vw,16px);letter-spacing:.08em;text-transform:uppercase;padding:9px 16px;cursor:pointer}
+.toggle:hover{border-color:var(--ink)}
+.toggle:focus-visible{outline:2px solid #c69c6d;outline-offset:3px}
+.orn{width:10px;height:10px;background:#555;transform:rotate(45deg);margin:70px auto 0}
+.status{text-align:center;color:var(--muted);font-size:14px;letter-spacing:.06em;text-transform:uppercase;min-height:2em}
+.status a{color:var(--ink)}
+</style>
+</head>
+<body>
+<header class="mast"><img alt="The Salve Jack Post" src="../assets/img/masthead-blog.png"></header>
+<main>
+  <div id="feed"></div>
+  <div id="sentinel" aria-hidden="true"></div>
+  <p class="status" id="status" aria-live="polite"></p>
+</main>
+<script src="posts.js"></script>
+<script src="../assets/menu.js"></script>
+<script>
+(function(){
+  var M=["JAN","FEV","MAR","ABR","MAI","JUN","JUL","AGO","SET","OUT","NOV","DEZ"];
+  var P=(window.SJ_POSTS||[]).slice().sort(function(a,b){return a.date<b.date?1:-1});
+  var feed=document.getElementById("feed"),sent=document.getElementById("sentinel"),status=document.getElementById("status");
+  var n=0,busy=false,BATCH=5;
+  function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+  function fmt(d){var p=d.split("-");return "Ed. "+p[2]+" "+M[+p[1]-1]+" "+p[0]}
+  function render(p){
+    var a=el("article","post");
+    a.appendChild(el("p","date",fmt(p.date)));
+    if(p.sub)a.appendChild(el("span","tag",p.sub));
+    a.appendChild(el("h2","title",p.title));
+    var img=el("img","hero");img.src="../assets/img/capa-posts.jpg";img.alt="";img.width=2000;img.height=750;img.decoding="async";a.appendChild(img);
+    var b=el("div","body");b.appendChild(el("p",null,p.body[0]));
+    var rest=el("div");rest.hidden=true;
+    p.body.slice(1).forEach(function(t){rest.appendChild(el("p",null,t))});
+    b.appendChild(rest);a.appendChild(b);
+    if(p.body.length>1){
+      var t=el("button","toggle","[+] ler tudo");t.type="button";t.setAttribute("aria-expanded","false");
+      t.onclick=function(){
+        var open=rest.hidden;rest.hidden=!open;
+        t.setAttribute("aria-expanded",open);t.textContent=open?"[–] recolher":"[+] ler tudo";
+        if(!open)a.scrollIntoView({block:"start"});
+      };
+      a.appendChild(t);
+    }
+    a.appendChild(el("div","orn"));
+    return a;
+  }
+  function more(){
+    if(busy||n>=P.length)return;busy=true;
+    for(var i=0;i<BATCH&&n<P.length;i++)feed.appendChild(render(P[n++]));
+    busy=false;
+    if(n>=P.length){io.disconnect();status.innerHTML="fim das edições · assine no <a href=\"https://salvejack.substack.com\">Substack</a>"}
+    else{io.unobserve(sent);io.observe(sent)}
+  }
+  var io=new IntersectionObserver(function(e){if(e[0].isIntersecting)more()},{rootMargin:"600px"});
+  more();io.observe(sent);
+})();
+</script>
+</body>
+</html>
