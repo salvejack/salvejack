@@ -1,0 +1,51 @@
+name: Atualizar blog a partir do Substack
+
+on:
+  schedule:
+    - cron: "30 15 * * 1"   # segundas, 15h30 UTC (12h30 em Brasília), logo depois da sua publicação
+    - cron: "0 18 * * *"    # todo dia às 18h UTC, como rede de segurança
+  workflow_dispatch:
+    inputs:
+      so_testar:
+        description: "Só testar (mostra o que faria, sem alterar o site)"
+        type: boolean
+        default: true
+      atualizar_existentes:
+        description: "Também atualizar textos que já estão no site"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency:
+  group: atualizar-blog
+  cancel-in-progress: false
+
+jobs:
+  atualizar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Ler o feed do Substack
+        env:
+          DRY_RUN: ${{ inputs.so_testar }}
+          UPDATE_EXISTING: ${{ inputs.atualizar_existentes }}
+        run: python3 scripts/atualizar_blog.py
+
+      - name: Publicar se houve mudança
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --quiet -- blog/posts.js blog/index.html; then
+            echo "Nenhuma novidade para publicar."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add blog/posts.js blog/index.html
+          git commit -m "Atualiza blog a partir do Substack"
+          git push
+          gh api --method POST "/repos/${{ github.repository }}/pages/builds" || echo "Não consegui pedir a publicação agora; ela sai no próximo envio."
